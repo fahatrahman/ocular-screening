@@ -1,0 +1,109 @@
+{% extends "base_app.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<section class="page-head">
+    <h1>Welcome back, {{ user.display_name }}</h1>
+    <a class="button button-primary" href="/scan/new">Analyze a new fundus image</a>
+</section>
+
+<section class="bento-grid">
+    <div class="bento-card bento-card-dark bento-activity">
+        <div class="bento-card-head">
+            <h3>Scan activity</h3>
+            <span class="bento-card-sub">All-time, by predicted class</span>
+        </div>
+        <div class="bento-big-number">{{ total_scans }}</div>
+        <div class="bento-big-label">Total scans</div>
+        {% if class_counts %}
+        <div class="bar-chart">
+            {% for code, name in class_full_names.items() %}
+                {% if class_counts.get(code) %}
+                <div class="bar-chart-col">
+                    <div class="bar-chart-track">
+                        <div class="bar-chart-fill" style="height: {{ (class_counts.get(code, 0) / max_class_count * 100) if max_class_count else 0 }}%;"></div>
+                    </div>
+                    <span class="bar-chart-value">{{ class_counts.get(code, 0) }}</span>
+                    <span class="bar-chart-label">{{ code }}</span>
+                </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="bento-card bento-latest">
+        <div class="bento-card-head">
+            <h3>Latest scan</h3>
+        </div>
+        {% if recent_scans %}
+        {% set latest = recent_scans[0] %}
+        <a class="bento-latest-body" href="/scan/{{ latest.id }}">
+            <img src="/uploads/{{ latest.user_id }}/{{ latest.original_image_path.split('/')[-1].split('\\')[-1] }}" alt="">
+            <div class="bento-latest-info">
+                {% if latest.is_likely_non_fundus %}
+                    <strong>Not a fundus image</strong>
+                {% else %}
+                    <strong>{{ class_full_names.get(latest.predicted_class, latest.predicted_class) }}</strong>
+                    <span>{{ "%.1f"|format(latest.confidence * 100) }}% confidence</span>
+                {% endif %}
+                <span class="scan-date">{{ latest.created_at.strftime("%Y-%m-%d %H:%M") }}</span>
+            </div>
+        </a>
+        {% else %}
+        <p class="empty-state">No scans yet.</p>
+        {% endif %}
+    </div>
+
+    <div class="bento-card bento-gauge">
+        <div class="bento-card-head">
+            <h3>Average confidence</h3>
+        </div>
+        <div class="gauge" style="--gauge-pct: {{ avg_confidence_pct }};">
+            <div class="gauge-inner">
+                <span class="gauge-value">{{ avg_confidence_pct }}%</span>
+                <span class="gauge-label">across all scans</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="bento-card bento-quality">
+        <div class="bento-card-head">
+            <h3>Prediction quality</h3>
+        </div>
+        <div class="quality-row">
+            <div class="quality-row-label"><span class="status-dot status-dot-confirmed"></span>Confirmed</div>
+            <div class="quality-row-track"><div class="quality-row-fill quality-row-fill-confirmed" style="width: {{ (confirmed_count / total_scans * 100) if total_scans else 0 }}%;"></div></div>
+            <div class="quality-row-value">{{ confirmed_count }}</div>
+        </div>
+        <div class="quality-row">
+            <div class="quality-row-label"><span class="status-dot status-dot-uncertain"></span>Needs review</div>
+            <div class="quality-row-track"><div class="quality-row-fill quality-row-fill-review" style="width: {{ (needs_review_count / total_scans * 100) if total_scans else 0 }}%;"></div></div>
+            <div class="quality-row-value">{{ needs_review_count }}</div>
+        </div>
+    </div>
+</section>
+
+<section>
+    <h2>Recent scans</h2>
+    {% if recent_scans %}
+    <div class="scan-grid">
+        {% for scan in recent_scans %}
+        <a class="scan-card" href="/scan/{{ scan.id }}">
+            <img src="/uploads/{{ scan.user_id }}/{{ scan.original_image_path.split('/')[-1].split('\\')[-1] }}" alt="Fundus image">
+            <div class="scan-card-body">
+                {% if scan.is_likely_non_fundus %}
+                    <strong>Not a fundus image</strong>
+                {% else %}
+                    <strong>{{ class_full_names.get(scan.predicted_class, scan.predicted_class) }}</strong>
+                    <span>{{ "%.1f"|format(scan.confidence * 100) }}% confidence</span>
+                {% endif %}
+                <span class="scan-date">{{ scan.created_at.strftime("%Y-%m-%d %H:%M") }}</span>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty-state">No scans yet. <a href="/scan/new">Upload your first fundus image</a> to get started.</p>
+    {% endif %}
+</section>
+{% endblock %}

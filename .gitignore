@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Local database and uploaded user data -- never commit real user data
+data/app.db
+data/uploads/
+
+# Model checkpoints -- too large for GitHub (100MB limit), uploaded directly
+# to the Hugging Face Space instead. See CLAUDE.md section 3 for filenames.
+data/checkpoints/*.pth
+data/checkpoints/*.npz
+data/checkpoints/*.bak
+
+# Leftover reference video used only during an earlier design task
+*.mp4
+
+# Editor/OS cruft
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Leftover stock-photo/reference source files sitting in the project root
+# (already resized copies live in app/static/images/)
+*.jpg
+*.jpeg
+*.png
+*.webp
+!app/static/images/*.jpg
+!app/static/images/*.jpeg
+!app/static/images/*.png
+!app/static/images/*.webp

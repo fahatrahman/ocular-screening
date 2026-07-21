@@ -1,0 +1,115 @@
+{% extends "base_app.html" %}
+{% block title %}History{% endblock %}
+{% block content %}
+<section class="page-head">
+    <h1>Scan history</h1>
+    <a class="button button-primary" href="/scan/new">New scan</a>
+</section>
+
+<div class="stats-row">
+    <div class="stat-card">
+        <div class="stat-number">{{ total_count }}</div>
+        <div class="stat-label">Total scans</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ confirmed_count }}</div>
+        <div class="stat-label">Confirmed predictions</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ low_confidence_count }}</div>
+        <div class="stat-label">Uncertain</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ non_fundus_count }}</div>
+        <div class="stat-label">Flagged non-fundus</div>
+    </div>
+</div>
+
+<form method="get" action="/history" class="history-filters">
+    <label>Prediction
+        <select name="predicted_class">
+            <option value="">All</option>
+            {% for code, name in class_full_names.items() %}
+            <option value="{{ code }}" {% if selected_class == code %}selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <label>Flag
+        <select name="flag">
+            <option value="">All</option>
+            <option value="low_confidence" {% if selected_flag == "low_confidence" %}selected{% endif %}>Uncertain (low confidence)</option>
+            <option value="non_fundus" {% if selected_flag == "non_fundus" %}selected{% endif %}>Possible non-fundus</option>
+        </select>
+    </label>
+    <label>From
+        <input type="date" name="date_from" value="{{ date_from }}">
+    </label>
+    <label>To
+        <input type="date" name="date_to" value="{{ date_to }}">
+    </label>
+    <button type="submit" class="button button-primary">Filter</button>
+    <a href="/history" class="button">Clear</a>
+</form>
+
+{% if scans %}
+<div class="history-table-wrap">
+<table class="history-table">
+    <thead>
+        <tr><th>Date</th><th>Image</th><th>Prediction</th><th>Status</th><th>Notes</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+        {% for scan in scans %}
+        <tr onclick="window.location='/scan/{{ scan.id }}'">
+            <td>{{ scan.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+            <td><img class="thumb" src="/uploads/{{ scan.user_id }}/{{ scan.original_image_path.split('/')[-1].split('\\')[-1] }}" alt=""></td>
+            <td>
+                {% if scan.is_likely_non_fundus %}
+                    Not a fundus image
+                {% else %}
+                    {{ class_full_names.get(scan.predicted_class, scan.predicted_class) }}
+                {% endif %}
+            </td>
+            <td>
+                {% if scan.is_likely_non_fundus %}
+                    <span class="status-dot status-dot-flagged"></span>Flagged
+                {% elif scan.is_low_confidence %}
+                    <span class="status-dot status-dot-uncertain"></span>Uncertain
+                {% else %}
+                    <span class="status-dot status-dot-confirmed"></span>Confirmed
+                {% endif %}
+            </td>
+            <td>{{ scan.notes or "" }}</td>
+            <td onclick="event.stopPropagation()" class="row-actions">
+                <a href="/scan/{{ scan.id }}" class="row-icon-button" title="View this scan" aria-label="View this scan">&#128065;</a>
+                <form method="post" action="/scan/{{ scan.id }}/delete"
+                      onsubmit="return confirm('Delete this scan? This cannot be undone.');">
+                    <input type="hidden" name="next" value="/history?{{ request.query_params }}">
+                    <button type="submit" class="row-icon-button row-icon-button-danger" title="Delete this scan" aria-label="Delete this scan">&#128465;</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+
+<div class="pagination">
+    {% if page > 1 %}
+        <a class="button" href="/history?{{ filter_qs }}{{ '&' if filter_qs else '' }}page={{ page - 1 }}">&laquo; Previous</a>
+    {% endif %}
+    <span class="pagination-status">Page {{ page }} of {{ total_pages }} ({{ total_count }} scan{{ "s" if total_count != 1 else "" }})</span>
+    {% if page < total_pages %}
+        <a class="button" href="/history?{{ filter_qs }}{{ '&' if filter_qs else '' }}page={{ page + 1 }}">Next &raquo;</a>
+    {% endif %}
+</div>
+
+{% else %}
+<p class="empty-state">
+    {% if selected_class or selected_flag or date_from or date_to %}
+        No scans match these filters. <a href="/history">Clear filters</a>
+    {% else %}
+        No scans yet. <a href="/scan/new">Upload your first fundus image</a> to get started.
+    {% endif %}
+</p>
+{% endif %}
+{% endblock %}

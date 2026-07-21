@@ -1,0 +1,32 @@
+<footer class="site-footer-full">
+    <div class="container footer-grid">
+        <div class="footer-brand">
+            <a class="brand" href="/">
+                <span class="brand-mark"></span>
+                <span>Ocular Screening</span>
+            </a>
+            <p class="footer-tagline">A CNN + Transformer "local-global" fusion capstone project for retinal fundus disease screening.</p>
+        </div>
+        <div class="footer-col">
+            <h4>Navigate</h4>
+            <a href="/">Home</a>
+            <a href="/about">About</a>
+            {% if user %}
+            <a href="/dashboard">Dashboard</a>
+            <a href="/scan/new">New Scan</a>
+            <a href="/history">History</a>
+            {% else %}
+            <a href="/login">Log in</a>
+            <a href="/signup">Sign up</a>
+            {% endif %}
+        </div>
+        <div class="footer-col">
+            <h4>Resources</h4>
+            <a href="https://www.kaggle.com/datasets/manan1717/ocular-disease-dataset" target="_blank" rel="noopener">Training dataset</a>
+        </div>
+    </div>
+    <div class="container footer-bottom">
+        <span>&copy; {{ current_year }} Ocular Screening &mdash; Capstone project.</span>
+        <span>Research/educational tool, not a medical diagnostic device.</span>
+    </div>
+</footer>

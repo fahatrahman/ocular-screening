@@ -1,0 +1,109 @@
+{% extends "base_app.html" if user else "base.html" %}
+{% block title %}About{% endblock %}
+{% block content %}
+<section class="about-page">
+    <section class="about-hero">
+        <div class="about-hero-text">
+            <span class="about-badge">Capstone Research Project</span>
+            <h1>About this project</h1>
+            <p class="lede">
+                A CNN + Transformer "local-global" fusion architecture for multi-class classification of
+                retinal fundus images across 7 eye conditions, trained on the
+                <a href="https://www.kaggle.com/datasets/manan1717/ocular-disease-dataset" target="_blank" rel="noopener">
+                Ocular Disease Dataset</a> (10,449 images).
+            </p>
+        </div>
+        <div class="about-hero-photo">
+            <img src="/static/images/about-hero.jpg" alt="">
+        </div>
+    </section>
+
+    <section class="about-section">
+        <h2>Currently deployed model</h2>
+        <p class="about-model-label">{{ model_label }}</p>
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-number">{{ "%.1f"|format(measured_metrics.accuracy * 100) }}%</div>
+                <div class="stat-label">Test accuracy</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ "%.1f"|format(measured_metrics.balanced_accuracy * 100) }}%</div>
+                <div class="stat-label">Balanced accuracy</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ test_set_size }}</div>
+                <div class="stat-label">Held-out test images</div>
+            </div>
+        </div>
+        <p class="hint">Evaluation stage: {{ stage_label }}. All numbers above are measured, not estimated.</p>
+    </section>
+
+    <section class="about-section">
+        <h2>Per-class performance</h2>
+        <p class="section-lede">Measured on the held-out test set, for each of the 7 conditions &mdash; scroll sideways to see all of them.</p>
+        <div class="class-scroll-row">
+            {% for code, name in class_full_names.items() %}
+                {% set m = class_metrics.get(code) %}
+                {% if m %}
+                {% set accent = class_accent_colors.get(code, ("#0d9488", "#2dd4bf")) %}
+                <div class="class-card" style="--class-accent-light: {{ accent[0] }}; --class-accent-dark: {{ accent[1] }};">
+                    <div class="class-card-head">
+                        <span class="class-badge">{{ code }}</span>
+                        <strong>{{ name }}</strong>
+                    </div>
+                    <div class="class-metric-row">
+                        <span class="class-metric-label">Precision</span>
+                        <div class="prob-bar-track"><div class="prob-bar-fill" style="width: {{ (m.precision * 100)|round(1) }}%"></div></div>
+                        <span class="class-metric-value">{{ "%.0f"|format(m.precision * 100) }}%</span>
+                    </div>
+                    <div class="class-metric-row">
+                        <span class="class-metric-label">Recall</span>
+                        <div class="prob-bar-track"><div class="prob-bar-fill" style="width: {{ (m.recall * 100)|round(1) }}%"></div></div>
+                        <span class="class-metric-value">{{ "%.0f"|format(m.recall * 100) }}%</span>
+                    </div>
+                    <div class="class-metric-row">
+                        <span class="class-metric-label">F1</span>
+                        <div class="prob-bar-track"><div class="prob-bar-fill" style="width: {{ (m.f1 * 100)|round(1) }}%"></div></div>
+                        <span class="class-metric-value">{{ "%.0f"|format(m.f1 * 100) }}%</span>
+                    </div>
+                    <p class="class-card-support">Based on {{ m.support }} test-set examples</p>
+                </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="about-photo-strip">
+        <img src="/static/images/about-accent-1.jpg" alt="">
+        <img src="/static/images/about-accent-2.jpg" alt="">
+    </section>
+
+    <section class="about-section">
+        <h2>How preprocessing works</h2>
+        <p class="section-lede">Every uploaded image goes through the same pipeline used to build the training dataset, in order.</p>
+        <div class="step-grid">
+            {% for step in preprocessing_steps_info %}
+            <div class="step-card">
+                <div class="step-icon">{{ loop.index }}</div>
+                <h4>{{ step.label }}</h4>
+                <p>{{ step.description }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="about-section about-limitations">
+        <h2>Limitations</h2>
+        <div class="alert alert-warning">
+            <ul>
+                <li>This is a research/educational tool, not a diagnostic device.</li>
+                <li>The dataset is imbalanced (some conditions have far fewer training examples
+                    than others), which shows up directly in the per-class numbers above.</li>
+                <li>The non-fundus detection gate is a heuristic (feature-space distance plus a
+                    shape/color sanity check), not a guarantee &mdash; it can occasionally be
+                    wrong in either direction.</li>
+            </ul>
+        </div>
+    </section>
+</section>
+{% endblock %}

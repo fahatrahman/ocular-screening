@@ -1,0 +1,67 @@
+{% extends "base_app.html" %}
+{% block title %}Admin -- Database{% endblock %}
+{% block content %}
+<section class="page-head">
+    <h1>Database</h1>
+</section>
+<p class="hint">Raw contents of <code>data/app.db</code>. Visible only to accounts in <code>config.ADMIN_EMAILS</code>.</p>
+
+<h2>users ({{ users|length }})</h2>
+{% if users %}
+<div style="overflow-x:auto;">
+<table class="history-table">
+    <thead>
+        <tr>
+            <th>id</th><th>email</th><th>password_hash</th><th>display_name</th><th>created_at</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for u in users %}
+        <tr>
+            <td>{{ u.id|truncate(12, True, "") }}</td>
+            <td>{{ u.email }}</td>
+            <td>{{ u.password_hash|truncate(30, True, "...") }}</td>
+            <td>{{ u.display_name or "" }}</td>
+            <td>{{ u.created_at.strftime("%Y-%m-%d %H:%M") if u.created_at else "" }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty-state">No users yet.</p>
+{% endif %}
+
+<h2 style="margin-top:32px;">scans ({{ scans|length }})</h2>
+{% if scans %}
+<div style="overflow-x:auto;">
+<table class="history-table">
+    <thead>
+        <tr>
+            <th>id</th><th>user_id</th><th>predicted</th><th>confidence</th>
+            <th>low_conf?</th><th>non_fundus?</th><th>ood_score</th>
+            <th>model</th><th>notes</th><th>created_at</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for s in scans %}
+        <tr>
+            <td>{{ s.id|truncate(12, True, "") }}</td>
+            <td>{{ s.user_id|truncate(12, True, "") }}</td>
+            <td>{{ s.predicted_class }}</td>
+            <td>{{ "%.1f"|format(s.confidence * 100) }}%</td>
+            <td>{{ "yes" if s.is_low_confidence else "" }}</td>
+            <td>{{ "yes" if s.is_likely_non_fundus else "" }}</td>
+            <td>{{ "%.2f"|format(s.ood_score) if s.ood_score is not none else "" }}</td>
+            <td>{{ s.model_checkpoint_used }}</td>
+            <td>{{ (s.notes or "")|truncate(30, True, "...") }}</td>
+            <td>{{ s.created_at.strftime("%Y-%m-%d %H:%M") if s.created_at else "" }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty-state">No scans yet.</p>
+{% endif %}
+{% endblock %}

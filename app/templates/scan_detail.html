@@ -1,0 +1,92 @@
+{% extends "base_app.html" %}
+{% block title %}Scan result{% endblock %}
+{% block content %}
+<section class="scan-detail">
+    {% if scan.is_likely_non_fundus %}
+    <div class="scan-detail-head">
+        <h1>Not a fundus image</h1>
+        <a class="button" href="/scan/{{ scan.id }}/report.pdf">Download report</a>
+    </div>
+
+    <div class="alert alert-warning">
+        This doesn't look like a retinal fundus photo. Please confirm this is a genuine fundus image.
+    </div>
+    {% else %}
+    <div class="scan-detail-head">
+        <h1>{{ class_full_names.get(scan.predicted_class, scan.predicted_class) }}</h1>
+        <a class="button" href="/scan/{{ scan.id }}/report.pdf">Download report</a>
+    </div>
+
+    {% if scan.is_low_confidence %}
+    <div class="alert alert-warning">
+        Result uncertain (confidence below 60%). Consider professional consultation rather than
+        relying on this prediction alone.
+    </div>
+    {% endif %}
+    {% endif %}
+
+    <div class="scan-images">
+        <figure>
+            <img src="/uploads/{{ scan.user_id }}/{{ scan.original_image_path.split('/')[-1].split('\\')[-1] }}" alt="Original fundus image">
+            <figcaption>Original (preprocessed)</figcaption>
+        </figure>
+        <figure>
+            <img src="/uploads/{{ scan.user_id }}/{{ scan.gradcam_image_path.split('/')[-1].split('\\')[-1] }}" alt="Grad-CAM overlay">
+            <figcaption>Grad-CAM &mdash; where the model looked</figcaption>
+        </figure>
+    </div>
+
+    {% if not scan.is_likely_non_fundus %}
+    <section class="probability-breakdown">
+        <h2>Confidence: {{ "%.1f"|format(scan.confidence * 100) }}%</h2>
+        {% for code, prob in scan.class_probabilities.items()|sort(attribute='1', reverse=True) %}
+        <div class="prob-row">
+            <span class="prob-label">{{ class_full_names.get(code, code) }}</span>
+            <div class="prob-bar-track"><div class="prob-bar-fill" style="width: {{ (prob * 100)|round(1) }}%"></div></div>
+            <span class="prob-value">{{ "%.1f"|format(prob * 100) }}%</span>
+        </div>
+        {% endfor %}
+    </section>
+
+    {% if class_description %}
+    <section class="class-info-panel">
+        <h2>About {{ class_full_names.get(scan.predicted_class, scan.predicted_class) }}</h2>
+        <p>{{ class_description.description }}</p>
+        {% if class_description.symptoms %}
+        <h3>Commonly associated symptoms</h3>
+        <ul>
+            {% for symptom in class_description.symptoms %}
+            <li>{{ symptom }}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        <p class="hint">General information only &mdash; not a diagnosis. Consult an eye care professional for medical advice.</p>
+    </section>
+    {% endif %}
+
+    {% if class_metrics %}
+    <section class="reliability-panel">
+        <h2>How reliable is this prediction, historically?</h2>
+        <p>
+            On our held-out test set, this model's measured performance specifically for
+            <strong>{{ class_full_names.get(scan.predicted_class, scan.predicted_class) }}</strong> was:
+        </p>
+        <ul>
+            <li>Precision: {{ "%.1f"|format(class_metrics.precision * 100) }}%</li>
+            <li>Recall: {{ "%.1f"|format(class_metrics.recall * 100) }}%</li>
+            <li>F1-score: {{ "%.1f"|format(class_metrics.f1 * 100) }}%</li>
+            <li>Based on {{ class_metrics.support }} test-set examples of this class</li>
+        </ul>
+    </section>
+    {% endif %}
+    {% endif %}
+
+    <section class="notes-section">
+        <h2>Notes</h2>
+        <form method="post" action="/scan/{{ scan.id }}/notes">
+            <textarea name="notes" rows="3" placeholder="e.g. left eye, follow-up visit">{{ scan.notes or "" }}</textarea>
+            <button type="submit" class="button">Save notes</button>
+        </form>
+    </section>
+</section>
+{% endblock %}

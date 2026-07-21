@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Ocular Disease Screening{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+    <script>
+        // Runs before the page paints, so there's no flash of the wrong theme.
+        // Falls back to the browser/OS preference if the user hasn't chosen yet.
+        (function () {
+            var saved = localStorage.getItem("theme");
+            var theme = saved || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+            document.documentElement.setAttribute("data-theme", theme);
+        })();
+    </script>
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="brand" href="/">Ocular Screening <span class="brand-tag">capstone demo</span></a>
+            <button id="nav-toggle" type="button" class="nav-toggle-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="site-nav">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg>
+            </button>
+            <nav id="site-nav">
+                {% if user %}
+                    <a href="/dashboard">Dashboard</a>
+                    <a href="/scan/new">New Scan</a>
+                    <a href="/history">History</a>
+                    <a href="/about">About</a>
+                    {% if is_admin %}<a href="/admin/database">Admin</a>{% endif %}
+                    <a href="/profile" class="nav-avatar" title="{{ user.display_name }} -- Profile">{{ user_initials }}</a>
+                {% else %}
+                    <a href="/about">About</a>
+                    <a href="/login">Log in</a>
+                    <a href="/signup" class="nav-cta">Sign up</a>
+                {% endif %}
+                <button id="theme-toggle" type="button" class="link-button theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+
+    {% include "_footer.html" %}
+
+    <script>
+        (function () {
+            var btn = document.getElementById("theme-toggle");
+            var root = document.documentElement;
+            function sync() {
+                btn.textContent = root.getAttribute("data-theme") === "dark" ? "☀️" : "🌙";
+            }
+            sync();
+            btn.addEventListener("click", function () {
+                var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+                root.setAttribute("data-theme", next);
+                localStorage.setItem("theme", next);
+                sync();
+            });
+        })();
+
+        (function () {
+            var navToggle = document.getElementById("nav-toggle");
+            var nav = document.getElementById("site-nav");
+            navToggle.addEventListener("click", function () {
+                var open = nav.classList.toggle("nav-open");
+                navToggle.setAttribute("aria-expanded", open);
+            });
+        })();
+    </script>
+</body>
+</html>

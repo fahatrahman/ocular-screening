@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Ocular Disease Screening{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+    <script>
+        // Runs before the page paints, so there's no flash of the wrong theme
+        // or the wrong sidebar width.
+        (function () {
+            var savedTheme = localStorage.getItem("theme");
+            var theme = savedTheme || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+            document.documentElement.setAttribute("data-theme", theme);
+
+            var savedSidebar = localStorage.getItem("sidebarCollapsed");
+            var collapsed = savedSidebar === null ? window.innerWidth < 900 : savedSidebar === "true";
+            if (collapsed) document.documentElement.classList.add("sidebar-collapsed");
+        })();
+    </script>
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="app-sidebar">
+            <div class="sidebar-top">
+                <a class="sidebar-brand" href="/">
+                    <span class="brand-mark"></span>
+                    <span class="sidebar-label">Ocular Screening</span>
+                </a>
+                <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-label="Collapse sidebar" title="Collapse sidebar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="/dashboard" class="sidebar-link{{ ' active' if request.url.path == '/dashboard' else '' }}" title="Dashboard">
+                    <span class="sidebar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+                    <span class="sidebar-label">Dashboard</span>
+                </a>
+                <a href="/scan/new" class="sidebar-link{{ ' active' if request.url.path == '/scan/new' else '' }}" title="New Scan">
+                    <span class="sidebar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8a2 2 0 0 1 2-2h1.6l1-1.4A2 2 0 0 1 10.2 3.8h3.6a2 2 0 0 1 1.6.8l1 1.4H18a2 2 0 0 1 2 2v9.6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8z"/><circle cx="12" cy="13" r="3.4"/></svg></span>
+                    <span class="sidebar-label">New Scan</span>
+                </a>
+                <a href="/history" class="sidebar-link{{ ' active' if request.url.path == '/history' else '' }}" title="History">
+                    <span class="sidebar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5l3.5 2" stroke-linecap="round"/></svg></span>
+                    <span class="sidebar-label">History</span>
+                </a>
+                <a href="/about" class="sidebar-link{{ ' active' if request.url.path == '/about' else '' }}" title="About">
+                    <span class="sidebar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5" stroke-linecap="round"/><circle cx="12" cy="7.8" r="0.9" fill="currentColor" stroke="none"/></svg></span>
+                    <span class="sidebar-label">About</span>
+                </a>
+                {% if is_admin %}
+                <a href="/admin/database" class="sidebar-link{{ ' active' if request.url.path == '/admin/database' else '' }}" title="Admin">
+                    <span class="sidebar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3.3l6.5 2.6v5.4c0 4.3-2.8 7.2-6.5 8.4-3.7-1.2-6.5-4.1-6.5-8.4V5.9L12 3.3z"/></svg></span>
+                    <span class="sidebar-label">Admin</span>
+                </a>
+                {% endif %}
+            </nav>
+
+            <div class="sidebar-bottom">
+                <button id="theme-toggle" class="sidebar-link" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+                    <span class="sidebar-icon theme-toggle-icon">🌙</span>
+                    <span class="sidebar-label">Theme</span>
+                </button>
+                <a href="/profile" class="sidebar-user" title="{{ user.display_name or user.email }}">
+                    <span class="sidebar-avatar">{{ user_initials }}</span>
+                    <span class="sidebar-user-info sidebar-label">
+                        <span class="sidebar-user-name">{{ user.display_name or user.email }}</span>
+                        <span class="sidebar-user-email">{{ user.email }}</span>
+                    </span>
+                </a>
+                <form method="post" action="/logout" class="inline-form">
+                    <button type="submit" class="sidebar-link" title="Log out">
+                        <span class="sidebar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></span>
+                        <span class="sidebar-label">Log out</span>
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="app-main">
+            <main class="container app-content">
+                {% block content %}{% endblock %}
+            </main>
+            {% include "_footer.html" %}
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            var root = document.documentElement;
+
+            var themeBtn = document.getElementById("theme-toggle");
+            function syncTheme() {
+                themeBtn.querySelector(".theme-toggle-icon").textContent = root.getAttribute("data-theme") === "dark" ? "☀️" : "🌙";
+            }
+            syncTheme();
+            themeBtn.addEventListener("click", function () {
+                var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+                root.setAttribute("data-theme", next);
+                localStorage.setItem("theme", next);
+                syncTheme();
+            });
+
+            var sidebarBtn = document.getElementById("sidebar-toggle");
+            sidebarBtn.addEventListener("click", function () {
+                var collapsed = root.classList.toggle("sidebar-collapsed");
+                localStorage.setItem("sidebarCollapsed", collapsed);
+            });
+        })();
+    </script>
+</body>
+</html>

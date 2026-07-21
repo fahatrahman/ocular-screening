@@ -1,0 +1,110 @@
+{% extends "base_app.html" %}
+{% block title %}New Scan{% endblock %}
+{% block content %}
+<section class="auth-form upload-card">
+    <h1>Analyze a fundus image</h1>
+    <p class="lede">Upload a retinal fundus photo (JPEG, PNG, WEBP, or BMP, up to 10MB).</p>
+    {% if error %}<p class="form-error">{{ error }}</p>{% endif %}
+
+    <form method="post" action="/scan/new" enctype="multipart/form-data" id="upload-form">
+        <div class="dropzone" id="dropzone">
+            <input type="file" name="image" id="file-input" accept="image/jpeg,image/png,image/webp,image/bmp" hidden>
+
+            <div class="dropzone-empty" id="dropzone-empty">
+                <span class="dropzone-icon">&#8593;</span>
+                <p>Drag and drop file here or <span class="dropzone-choose">Choose file</span></p>
+            </div>
+
+            <div class="dropzone-file" id="dropzone-file" hidden>
+                <span class="file-icon">&#128196;</span>
+                <div class="file-info">
+                    <span class="file-name" id="file-name"></span>
+                    <span class="file-size" id="file-size"></span>
+                </div>
+                <button type="button" class="file-remove" id="file-remove" aria-label="Remove file">&times;</button>
+            </div>
+        </div>
+        <div class="dropzone-meta">
+            <span>Supported formats: JPEG, PNG, WEBP, BMP</span>
+            <span>Maximum size: 10MB</span>
+        </div>
+
+        <button type="submit" class="button button-primary" id="submit-btn" disabled>Analyze</button>
+    </form>
+    <p class="hint">Analysis usually takes a few seconds. The page will update automatically once it's done.</p>
+</section>
+
+<script>
+(function () {
+    var dropzone = document.getElementById('dropzone');
+    var fileInput = document.getElementById('file-input');
+    var emptyState = document.getElementById('dropzone-empty');
+    var fileState = document.getElementById('dropzone-file');
+    var fileNameEl = document.getElementById('file-name');
+    var fileSizeEl = document.getElementById('file-size');
+    var removeBtn = document.getElementById('file-remove');
+    var submitBtn = document.getElementById('submit-btn');
+    var form = document.getElementById('upload-form');
+
+    function formatSize(bytes) {
+        if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+        return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+    }
+
+    function showFile(file) {
+        fileNameEl.textContent = file.name;
+        fileSizeEl.textContent = formatSize(file.size);
+        emptyState.hidden = true;
+        fileState.hidden = false;
+        submitBtn.disabled = false;
+    }
+
+    function clearFile() {
+        fileInput.value = '';
+        emptyState.hidden = false;
+        fileState.hidden = true;
+        submitBtn.disabled = true;
+    }
+
+    dropzone.addEventListener('click', function () {
+        fileInput.click();
+    });
+
+    fileInput.addEventListener('change', function () {
+        if (fileInput.files && fileInput.files[0]) showFile(fileInput.files[0]);
+    });
+
+    removeBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        clearFile();
+    });
+
+    ['dragenter', 'dragover'].forEach(function (evt) {
+        dropzone.addEventListener(evt, function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dropzone.classList.add('dropzone-active');
+        });
+    });
+    ['dragleave', 'drop'].forEach(function (evt) {
+        dropzone.addEventListener(evt, function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dropzone.classList.remove('dropzone-active');
+        });
+    });
+    dropzone.addEventListener('drop', function (e) {
+        var dt = e.dataTransfer;
+        if (dt && dt.files && dt.files[0]) {
+            fileInput.files = dt.files;
+            showFile(dt.files[0]);
+        }
+    });
+
+    form.addEventListener('submit', function () {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Analyzing...';
+    });
+})();
+</script>
+{% endblock %}

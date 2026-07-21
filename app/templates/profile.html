@@ -1,0 +1,80 @@
+{% extends "base_app.html" %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<section class="profile-page">
+    <h1 class="page-title">Profile</h1>
+
+    <div class="profile-summary-card">
+        <div class="profile-avatar">{{ user_initials }}</div>
+        <div>
+            <h2>{{ user.display_name }}</h2>
+            <p class="profile-summary-meta">Joined {{ user.created_at.strftime("%b %d, %Y") if user.created_at else "" }} &middot; {{ user.email }}</p>
+        </div>
+    </div>
+
+    {% if message %}
+    <p class="{{ 'form-success' if message_kind == 'success' else 'form-error' }}">{{ message }}</p>
+    {% endif %}
+
+    <div class="settings-card">
+        <div class="settings-section-label">Account</div>
+        <form method="post" action="/profile/edit" id="edit-profile-form">
+            <div class="settings-row">
+                <div class="settings-row-label">Email address</div>
+                <div class="settings-row-control">
+                    <input type="email" value="{{ user.email }}" disabled>
+                    <p class="hint">Email can't be changed here.</p>
+                </div>
+            </div>
+            <div class="settings-row">
+                <div class="settings-row-label">Name</div>
+                <div class="settings-row-control">
+                    <input type="text" name="display_name" value="{{ user.display_name or '' }}" required>
+                </div>
+            </div>
+        </form>
+
+        <div class="settings-section-label">Security</div>
+        <form method="post" action="/profile/change-password" id="change-password-form">
+            <div class="settings-row">
+                <div class="settings-row-label">Password</div>
+                <div class="settings-row-control">
+                    <input type="password" name="current_password" placeholder="Current password" required>
+                    <input type="password" name="new_password" placeholder="New password" minlength="8" required>
+                    <input type="password" name="confirm_password" placeholder="Confirm new password" minlength="8" required>
+                    <p class="hint">If you signed up with Google, you don't have a password set here &mdash; use the Google sign-in button on the login page instead.</p>
+                </div>
+            </div>
+        </form>
+
+        <div class="settings-actions">
+            <button type="submit" form="edit-profile-form" class="button button-primary">Save changes</button>
+            <button type="submit" form="change-password-form" class="button">Change password</button>
+        </div>
+    </div>
+
+    <div class="settings-card settings-card-danger">
+        <div class="settings-section-label settings-section-label-danger">Danger zone</div>
+        <form method="post" action="/profile/delete" id="delete-account-form"
+              onsubmit="return confirm('Delete your account permanently? This cannot be undone.');">
+            <div class="settings-row">
+                <div class="settings-row-label">Delete account</div>
+                <div class="settings-row-control">
+                    <p class="hint">
+                        Permanently deletes your account, your entire scan history, and every uploaded image
+                        &mdash; not just hidden, actually removed. This cannot be undone.
+                    </p>
+                    <input type="email" name="confirm_email" required placeholder="Type {{ user.email }} to confirm">
+                </div>
+            </div>
+        </form>
+        <div class="settings-actions">
+            <button type="submit" form="delete-account-form" class="button button-danger">Delete my account</button>
+        </div>
+    </div>
+
+    <form method="post" action="/logout" class="profile-logout">
+        <button type="submit" class="button">Log out</button>
+    </form>
+</section>
+{% endblock %}
