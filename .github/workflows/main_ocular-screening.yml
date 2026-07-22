@@ -72,5 +72,5 @@ jobs:
         id: deploy-to-webapp
         with:
           app-name: 'ocular-screening'
-          slot-name: 'Production'
+          slot-name: 'production'
           
