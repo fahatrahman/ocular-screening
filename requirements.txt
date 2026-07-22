@@ -1,3 +1,9 @@
+# CPU-only PyTorch build -- the default PyPI torch wheel drags in ~2GB of
+# NVIDIA CUDA packages that are useless (and slow to install) on a host with
+# no GPU, like Render's free tier. This index is checked first for torch/
+# torchvision specifically; everything else still resolves from normal PyPI.
+--extra-index-url https://download.pytorch.org/whl/cpu
+
 fastapi>=0.110
 uvicorn[standard]>=0.27
 jinja2>=3.1
