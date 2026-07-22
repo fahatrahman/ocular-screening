@@ -36,6 +36,13 @@ DATABASE_PATH = DATA_DIR / "app.db"
 for d in (DATA_DIR, CHECKPOINTS_DIR, UPLOADS_DIR):
     d.mkdir(parents=True, exist_ok=True)
 
+# Hosts running on ephemeral storage (e.g. Koyeb's free tier -- no persistent
+# volume) wipe data/checkpoints/ on every restart. If a checkpoint is missing
+# locally at startup, inference.py downloads it from this public Hugging Face
+# model repo instead of failing -- see CLAUDE.md for why the checkpoints
+# themselves aren't in the git repo (too large for GitHub).
+CHECKPOINTS_REPO_ID = os.environ.get("CHECKPOINTS_REPO_ID", "fahatrahat/ocular-screening-checkpoints")
+
 # ----------------------------------------------------------------------------
 # preprocessing variants -- must exactly match Fusion/build_fusion_notebooks.py
 # VARIANTS and the real steps in Preprocessing codes/preprocessing_2.ipynb

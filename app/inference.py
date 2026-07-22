@@ -14,8 +14,10 @@ Everything here mirrors code already verified in the training notebooks:
 import io
 import base64
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
+import requests
 import torch
 import torch.nn as nn
 from PIL import Image
@@ -67,11 +69,32 @@ class PredictionResult:
 LOW_CONFIDENCE_THRESHOLD = 0.60
 
 
+def _ensure_checkpoint_file(path: Path) -> None:
+    """Downloads a missing checkpoint/OOD-reference file from the public HF
+    model repo before InferenceEngine tries to load it -- see config.py's
+    CHECKPOINTS_REPO_ID comment for why this is needed on ephemeral hosts."""
+    if path.exists():
+        return
+    url = f"https://huggingface.co/{config.CHECKPOINTS_REPO_ID}/resolve/main/{path.name}"
+    print(f"Checkpoint file missing locally, downloading: {path.name}")
+    response = requests.get(url, stream=True, timeout=300)
+    response.raise_for_status()
+    tmp_path = path.with_suffix(path.suffix + ".part")
+    with open(tmp_path, "wb") as f:
+        for chunk in response.iter_content(chunk_size=1024 * 1024):
+            f.write(chunk)
+    tmp_path.rename(path)
+    print(f"Downloaded {path.name} ({path.stat().st_size / 1e6:.0f} MB)")
+
+
 class InferenceEngine:
     """Loads exactly once (at import / app startup), reused for every request."""
 
     def __init__(self):
         self.model_cfg = config.get_active_model_config()
+
+        _ensure_checkpoint_file(self.model_cfg["checkpoint_path"])
+        _ensure_checkpoint_file(self.model_cfg["ood_reference_path"])
 
         if not self.model_cfg["checkpoint_path"].exists():
             raise FileNotFoundError(
