@@ -558,13 +558,89 @@ def scan_update_notes(
 
 
 # ----------------------------------------------------------------------------
-# admin -- database viewer, only reachable by accounts in config.ADMIN_EMAILS
+# admin -- database viewer + model performance monitoring + user management,
+# only reachable by accounts in config.ADMIN_EMAILS
 # ----------------------------------------------------------------------------
-@app.get("/admin/database", response_class=HTMLResponse)
-def admin_database(request: Request, user: User = Depends(auth.require_admin), db: Session = Depends(get_db)):
+def _compute_model_performance(scans: list[Scan]) -> list[dict]:
+    """Real usage stats per deployed model checkpoint, aggregated from actual
+    scan rows -- distinct from config.CLASS_METRICS, which is the static
+    held-out-test-set precision/recall/F1 shown on the About page. Non-fundus-
+    flagged scans are excluded from the per-class breakdown (their predicted_class
+    isn't a meaningful disease call), same rule already used on the dashboard."""
+    by_model: dict[str, list[Scan]] = {}
+    for scan in scans:
+        by_model.setdefault(scan.model_checkpoint_used, []).append(scan)
+
+    performance = []
+    for model_key, model_scans in by_model.items():
+        total = len(model_scans)
+        confidence_sum = sum(s.confidence for s in model_scans)
+        non_fundus_count = sum(1 for s in model_scans if s.is_likely_non_fundus)
+        low_confidence_count = sum(
+            1 for s in model_scans if s.is_low_confidence and not s.is_likely_non_fundus
+        )
+
+        class_counts: dict[str, int] = {}
+        for s in model_scans:
+            if not s.is_likely_non_fundus:
+                class_counts[s.predicted_class] = class_counts.get(s.predicted_class, 0) + 1
+
+        performance.append({
+            "model_key": model_key,
+            "model_label": config.MODEL_REGISTRY.get(model_key, {}).get("label", model_key),
+            "total": total,
+            "avg_confidence_pct": round((confidence_sum / total) * 100, 1) if total else 0.0,
+            "non_fundus_count": non_fundus_count,
+            "non_fundus_pct": round((non_fundus_count / total) * 100, 1) if total else 0.0,
+            "low_confidence_count": low_confidence_count,
+            "low_confidence_pct": round((low_confidence_count / total) * 100, 1) if total else 0.0,
+            "class_counts": class_counts,
+            "max_class_count": max(class_counts.values()) if class_counts else 0,
+        })
+    performance.sort(key=lambda p: p["total"], reverse=True)
+    return performance
+
+
+@app.get("/admin", response_class=HTMLResponse)
+def admin_home(request: Request, user: User = Depends(auth.require_admin), db: Session = Depends(get_db)):
     users = db.query(User).order_by(User.created_at).all()
     scans = db.query(Scan).order_by(Scan.created_at.desc()).all()
-    return render(request, "admin_database.html", user, users=users, scans=scans)
+
+    user_scan_counts: dict[str, int] = {}
+    user_emails: dict[str, str] = {}
+    for u in users:
+        user_emails[u.id] = u.email
+    for s in scans:
+        user_scan_counts[s.user_id] = user_scan_counts.get(s.user_id, 0) + 1
+
+    return render(
+        request, "admin.html", user,
+        users=users, scans=scans,
+        user_scan_counts=user_scan_counts, user_emails=user_emails,
+        model_performance=_compute_model_performance(scans),
+        class_full_names=config.CLASS_FULL_NAMES,
+        class_accent_colors=config.CLASS_ACCENT_COLORS,
+    )
+
+
+@app.post("/admin/users/{user_id}/delete")
+def admin_delete_user(
+    user_id: str, admin_user: User = Depends(auth.require_admin), db: Session = Depends(get_db)
+):
+    if user_id == admin_user.id:
+        raise HTTPException(status_code=400, detail="Cannot delete your own account")
+    target = db.query(User).filter(User.id == user_id).first()
+    if not target:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    db.delete(target)  # cascades to their scans -- see models.py User.scans
+    db.commit()
+
+    upload_dir = config.UPLOADS_DIR / user_id
+    if upload_dir.exists():
+        shutil.rmtree(upload_dir, ignore_errors=True)
+
+    return RedirectResponse("/admin", status_code=303)
 
 
 @app.get("/uploads/{user_id}/{filename}")

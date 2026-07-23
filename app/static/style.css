@@ -720,4 +720,54 @@ main.container { padding-top: 40px; padding-bottom: 72px; min-height: 60vh; }
 :root.sidebar-collapsed .sidebar-label { display: none; }
 
 .app-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+/* admin: a settings-style split, left nav picks which panel shows on the right --
+   all panels render server-side up front, JS just toggles visibility so switching
+   between them is instant (no page reload). */
+.admin-layout { display: flex; gap: 28px; align-items: flex-start; width: 100%; min-width: 0; }
+.admin-nav {
+    flex: 0 0 220px; display: flex; flex-direction: column; gap: 2px;
+    background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius);
+    padding: 8px; box-shadow: var(--shadow-sm); position: sticky; top: 24px;
+}
+.admin-nav-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    width: 100%; padding: 11px 14px; border: none; background: none; border-radius: var(--radius-sm);
+    color: var(--color-text); font-size: 0.92rem; font-weight: 600; font-family: inherit;
+    text-align: left; cursor: pointer;
+}
+.admin-nav-item:hover { background: var(--color-hover); }
+.admin-nav-item.active { background: var(--color-hover); color: var(--color-primary); }
+.admin-nav-count {
+    font-size: 0.72rem; font-weight: 700; color: var(--color-muted); background: var(--color-hover);
+    border-radius: var(--radius-pill); padding: 2px 8px;
+}
+.admin-nav-item.active .admin-nav-count { color: var(--color-primary); }
+.admin-panel { flex: 1; min-width: 0; }
+.admin-panel-section { display: none; }
+.admin-panel-section.active { display: block; }
+.admin-panel-section .section-lede { color: var(--color-muted); margin-bottom: 20px; }
+@media (max-width: 760px) {
+    .admin-layout { flex-direction: column; }
+    .admin-nav { flex-direction: row; flex: 1 1 auto; width: 100%; position: static; overflow-x: auto; }
+    .admin-panel { width: 100%; }
+}
+
+.perf-card {
+    background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius);
+    padding: 22px 24px; box-shadow: var(--shadow-sm); margin-bottom: 20px;
+}
+.perf-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+.perf-card-head h3 { margin: 0; font-size: 1.02rem; }
+.perf-card .quality-row { margin-bottom: 12px; }
+.perf-class-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.perf-class-row { display: flex; align-items: center; gap: 12px; }
+.perf-class-row .class-badge { width: 26px; height: 26px; font-size: 0.7rem; }
+.perf-class-row .prob-bar-fill { background: var(--class-accent-light, var(--color-primary)); }
+[data-theme="dark"] .perf-class-row .prob-bar-fill { background: var(--class-accent-dark, var(--color-primary)); }
+.perf-class-name { width: 200px; flex-shrink: 0; font-size: 0.85rem; }
+.perf-class-count { width: 28px; text-align: right; font-weight: 700; font-size: 0.88rem; }
+@media (max-width: 600px) {
+    .perf-class-name { width: 100px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
 .app-content { flex: 1; width: 100%; min-width: 0; padding-top: 32px; padding-bottom: 48px; }

@@ -1,0 +1,168 @@
+{% extends "base_app.html" %}
+{% block title %}Admin{% endblock %}
+{% block content %}
+<section class="page-head">
+    <h1>Admin</h1>
+</section>
+
+<div class="admin-layout">
+    <nav class="admin-nav">
+        <button type="button" class="admin-nav-item active" data-target="users">
+            <span>Users</span>
+            <span class="admin-nav-count">{{ users|length }}</span>
+        </button>
+        <button type="button" class="admin-nav-item" data-target="scans">
+            <span>Scans</span>
+            <span class="admin-nav-count">{{ scans|length }}</span>
+        </button>
+        <button type="button" class="admin-nav-item" data-target="performance">
+            <span>Model Performance</span>
+        </button>
+    </nav>
+
+    <div class="admin-panel">
+        <section class="admin-panel-section active" data-section="users">
+            <h2>Users</h2>
+            <p class="section-lede">Every registered account. Deleting a user permanently removes their account and all of their scan history.</p>
+            {% if users %}
+            <div class="history-table-wrap">
+            <table class="history-table">
+                <thead>
+                    <tr><th>email</th><th>display name</th><th>joined</th><th>scans</th><th></th></tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr>
+                        <td>{{ u.email }}</td>
+                        <td>{{ u.display_name or "" }}</td>
+                        <td>{{ u.created_at.strftime("%Y-%m-%d %H:%M") if u.created_at else "" }}</td>
+                        <td>{{ user_scan_counts.get(u.id, 0) }}</td>
+                        <td class="row-actions">
+                            {% if u.id == user.id %}
+                            <span class="hint">(you)</span>
+                            {% else %}
+                            <form method="post" action="/admin/users/{{ u.id }}/delete" class="inline-form admin-delete-user-form"
+                                  data-user-label="{{ u.display_name or u.email }}" data-scan-count="{{ user_scan_counts.get(u.id, 0) }}">
+                                <button type="submit" class="row-icon-button row-icon-button-danger" title="Delete user" aria-label="Delete user">🗑</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            {% else %}
+            <p class="empty-state">No users yet.</p>
+            {% endif %}
+        </section>
+
+        <section class="admin-panel-section" data-section="scans">
+            <h2>Scans</h2>
+            <p class="section-lede">Every scan across every user, most recent first.</p>
+            {% if scans %}
+            <div class="history-table-wrap">
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>id</th><th>user</th><th>predicted</th><th>confidence</th>
+                        <th>low conf?</th><th>non-fundus?</th><th>ood score</th>
+                        <th>model</th><th>created</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in scans %}
+                    <tr onclick="window.location='/scan/{{ s.id }}'">
+                        <td>{{ s.id|truncate(12, True, "") }}</td>
+                        <td>{{ user_emails.get(s.user_id, s.user_id|truncate(12, True, "")) }}</td>
+                        <td>{{ s.predicted_class }}</td>
+                        <td>{{ "%.1f"|format(s.confidence * 100) }}%</td>
+                        <td>{{ "yes" if s.is_low_confidence else "" }}</td>
+                        <td>{{ "yes" if s.is_likely_non_fundus else "" }}</td>
+                        <td>{{ "%.2f"|format(s.ood_score) if s.ood_score is not none else "" }}</td>
+                        <td>{{ s.model_checkpoint_used }}</td>
+                        <td>{{ s.created_at.strftime("%Y-%m-%d %H:%M") if s.created_at else "" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            {% else %}
+            <p class="empty-state">No scans yet.</p>
+            {% endif %}
+        </section>
+
+        <section class="admin-panel-section" data-section="performance">
+            <h2>Model Performance</h2>
+            <p class="section-lede">Real usage stats computed from actual scans -- not the static held-out-test-set numbers shown on the About page.</p>
+            {% if model_performance %}
+            {% for m in model_performance %}
+            <div class="perf-card">
+                <div class="perf-card-head">
+                    <h3>{{ m.model_label }}</h3>
+                    <span class="bento-card-sub">{{ m.total }} scan{{ "s" if m.total != 1 else "" }}</span>
+                </div>
+                <div class="quality-row">
+                    <div class="quality-row-label">Avg. confidence</div>
+                    <div class="quality-row-track"><div class="quality-row-fill quality-row-fill-confirmed" style="width: {{ m.avg_confidence_pct }}%;"></div></div>
+                    <div class="quality-row-value">{{ m.avg_confidence_pct }}%</div>
+                </div>
+                <div class="quality-row">
+                    <div class="quality-row-label">Low confidence</div>
+                    <div class="quality-row-track"><div class="quality-row-fill quality-row-fill-review" style="width: {{ m.low_confidence_pct }}%;"></div></div>
+                    <div class="quality-row-value">{{ m.low_confidence_count }}</div>
+                </div>
+                <div class="quality-row">
+                    <div class="quality-row-label">Non-fundus flags</div>
+                    <div class="quality-row-track"><div class="quality-row-fill" style="width: {{ m.non_fundus_pct }}%; background: var(--color-muted);"></div></div>
+                    <div class="quality-row-value">{{ m.non_fundus_count }}</div>
+                </div>
+
+                {% if m.class_counts %}
+                <p class="settings-section-label" style="margin-top:20px;">Prediction breakdown</p>
+                <div class="perf-class-list">
+                    {% for code, count in m.class_counts.items() %}
+                    {% set accent = class_accent_colors.get(code, ("#0d9488", "#2dd4bf")) %}
+                    <div class="perf-class-row" style="--class-accent-light: {{ accent[0] }}; --class-accent-dark: {{ accent[1] }};">
+                        <span class="class-badge">{{ code }}</span>
+                        <span class="perf-class-name">{{ class_full_names.get(code, code) }}</span>
+                        <div class="prob-bar-track"><div class="prob-bar-fill" style="width: {{ (count / m.max_class_count * 100) if m.max_class_count else 0 }}%;"></div></div>
+                        <span class="perf-class-count">{{ count }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+            {% else %}
+            <p class="empty-state">No scans yet.</p>
+            {% endif %}
+        </section>
+    </div>
+</div>
+
+<script>
+(function () {
+    var navItems = document.querySelectorAll(".admin-nav-item");
+    var sections = document.querySelectorAll(".admin-panel-section");
+    navItems.forEach(function (item) {
+        item.addEventListener("click", function () {
+            navItems.forEach(function (i) { i.classList.remove("active"); });
+            sections.forEach(function (s) { s.classList.remove("active"); });
+            item.classList.add("active");
+            var target = document.querySelector('.admin-panel-section[data-section="' + item.dataset.target + '"]');
+            if (target) target.classList.add("active");
+        });
+    });
+
+    document.querySelectorAll(".admin-delete-user-form").forEach(function (form) {
+        form.addEventListener("submit", function (event) {
+            var label = form.dataset.userLabel;
+            var count = form.dataset.scanCount;
+            var message = "Delete " + label + "? This permanently removes their account and all " + count + " scan(s). This cannot be undone.";
+            if (!confirm(message)) event.preventDefault();
+        });
+    });
+})();
+</script>
+{% endblock %}
