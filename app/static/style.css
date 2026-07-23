@@ -743,7 +743,7 @@ main.container { padding-top: 40px; padding-bottom: 72px; min-height: 60vh; }
     border-radius: var(--radius-pill); padding: 2px 8px;
 }
 .admin-nav-item.active .admin-nav-count { color: var(--color-primary); }
-.admin-panel { flex: 1; min-width: 0; }
+.admin-panel { flex: 1; min-width: 0; padding-top: 19px; }
 .admin-panel-section { display: none; }
 .admin-panel-section.active { display: block; }
 .admin-panel-section .section-lede { color: var(--color-muted); margin-bottom: 20px; }
